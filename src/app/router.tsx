@@ -64,6 +64,11 @@ export const router = createBrowserRouter([
               },
             ],
           },
+          {
+            path: 'staff',
+            handle: handle(() => ({ label: 'Staff & access', to: '/staff' })),
+            lazy: async () => ({ Component: (await import('@/features/staff/StaffPage')).StaffRoute }),
+          },
           { path: '*', handle: handle(() => ({ label: 'Not found' })), element: <NotFound /> },
         ],
       },

@@ -45,11 +45,13 @@ Recharts (through shadcn charts), Lucide icons and Poppins. Light, dark, or foll
 
 ```
 src/
-  api/          schema.ts and admin.ts (copies of the backend contract), client.ts (all API calls), queries.ts (data hooks)
+  api/          schema.ts and admin.ts (copies of the backend contract), client.ts (all API calls), queries.ts (data hooks),
+                staff.ts (staff management)
   auth/         staff sign-in, session-expiry warning, sign-out when the server ends a session
   components/   ui/ (shadcn components), layout/ (sidebar, header, Ctrl+K search), data table, status badges, page helpers
-  content/      options.ts (copy of the student portal's labels), staff.ts (staff-facing status wording)
-  features/     overview, registrations (list, detail, status dialog), requests (queue, conversation), auth
+  content/      options.ts (copy of the student portal's labels), staff.ts (staff-facing status wording),
+                staff-access.ts (roles and access wording)
+  features/     overview, registrations (list, detail, status dialog), requests (queue, conversation), staff, auth
   lib/          dates, theme
 ```
 
@@ -61,11 +63,23 @@ and students see the same words.
 
 - The staff session is kept in `sessionStorage` and ends when the tab closes. Signing out clears all cached student
   data. Staff are warned five minutes before a session expires.
-- No student data is written to `localStorage`; only the colour theme is.
+- No student data is written to `localStorage`; only the colour theme is, and the staff directory until the backend's
+  staff routes are connected (see below).
 - Consent is shown first on every registration. If a student hasn't agreed to share with their department or hall,
   the page says so.
 - Target: WCAG 2.2 AA. Keyboard-only use, visible focus, screen-reader landmarks and headings, focus moved to each
   new page's heading, and charts repeated as text.
+
+## Staff & access (admins)
+
+Admins see **Staff & access** in the sidebar (`/staff`). They can add staff, choose what each officer can view or act
+on (registrations, support requests), reset passwords (a one-time temporary password is shown once), and deactivate or
+reactivate accounts. Nobody can change their own role or deactivate themselves, and the last active admin can't be
+removed. Officers who open `/staff` are told to ask an admin.
+
+The backend doesn't have staff routes yet, so [`src/api/staff.ts`](src/api/staff.ts) keeps the directory in the
+browser's `localStorage` (`giv.staff`), and accounts added there can't sign in yet. The routes the page needs are listed
+at the top of that file. When the backend has them, set `VITE_STAFF_API=server`; the screens don't change.
 
 ## Plan
 

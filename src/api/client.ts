@@ -51,7 +51,7 @@ export const SESSION_ENDED_EVENT = 'giv:session-ended';
 
 type Query = Record<string, string | number | undefined | null>;
 
-async function request<T>(path: string, init: { method?: string; body?: unknown; query?: Query } = {}): Promise<T> {
+export async function request<T>(path: string, init: { method?: string; body?: unknown; query?: Query } = {}): Promise<T> {
   const token = session.get()?.token;
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(init.query ?? {})) if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));

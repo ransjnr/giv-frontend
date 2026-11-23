@@ -8,6 +8,7 @@ import {
   MonitorIcon,
   MoonIcon,
   SunIcon,
+  UsersRoundIcon,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -43,6 +44,7 @@ import { useTheme, type ThemeChoice } from '@/lib/theme';
 export function AppSidebar() {
   const { pathname } = useLocation();
   const stats = useStats().data;
+  const isAdmin = useAuth().staff?.role === 'admin';
   const nav = [
     { to: '/', label: 'Overview', icon: LayoutDashboardIcon, end: true },
     {
@@ -113,6 +115,23 @@ export function AppSidebar() {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+          {isAdmin && (
+            <SidebarGroup>
+              <SidebarGroupLabel>Admin</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={pathname.startsWith('/staff')} tooltip="Staff & access">
+                      <NavLink to="/staff" aria-current={pathname.startsWith('/staff') ? 'page' : undefined}>
+                        <UsersRoundIcon aria-hidden />
+                        <span>Staff &amp; access</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
         </SidebarContent>
 
         <SidebarFooter>

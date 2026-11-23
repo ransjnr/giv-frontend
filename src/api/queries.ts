@@ -1,7 +1,10 @@
+import { useMemo } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RegistrationListQuery, RequestListQuery } from './admin';
 import type { RegistrationStatus } from './schema';
 import { api } from './client';
+import { staffApiFor, type IssuedPassword, type NewStaff, type StaffAccessChange, type StaffAccount, type StaffApi } from './staff';
+import { useAuth } from '@/auth/AuthProvider';
 
 /** Query keys in one place, so mutations can refresh exactly what changed. */
 export const keys = {
@@ -64,3 +67,41 @@ export function useSetRequestStatus(id: string) {
     },
   });
 }
+
+// ───────── Staff (admins only) ─────────
+
+export const staffKey = ['staff'] as const;
+
+/** The staff directory for the signed-in admin. */
+function useStaffApi() {
+  const { staff } = useAuth();
+  return useMemo(() => (staff?.role === 'admin' ? staffApiFor(staff) : null), [staff]);
+}
+
+export function useStaffList() {
+  const staffApi = useStaffApi();
+  return useQuery({ queryKey: staffKey, queryFn: () => staffApi!.list(), enabled: !!staffApi });
+}
+
+/** Wraps a staff change so the list refreshes with the saved account afterwards. */
+function useStaffMutation<V, R extends StaffAccount | IssuedPassword>(run: (api: StaffApi, v: V) => Promise<R>) {
+  const staffApi = useStaffApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => run(staffApi!, v),
+    onSuccess: (result) => {
+      const account: StaffAccount =
+        'temporaryPassword' in result ? (result as IssuedPassword).account : (result as StaffAccount);
+      qc.setQueryData<StaffAccount[]>(staffKey, (old) =>
+        old ? (old.some((a) => a.id === account.id) ? old.map((a) => (a.id === account.id ? account : a)) : [...old, account]) : old,
+      );
+      void qc.invalidateQueries({ queryKey: staffKey });
+    },
+  });
+}
+
+export const useCreateStaff = () => useStaffMutation((api, v: NewStaff) => api.create(v));
+export const useUpdateStaffAccess = () =>
+  useStaffMutation((api, v: { id: string } & StaffAccessChange) => api.updateAccess(v.id, { role: v.role, permissions: v.permissions }));
+export const useSetStaffActive = () => useStaffMutation((api, v: { id: string; active: boolean }) => api.setActive(v.id, v.active));
+export const useResetStaffPassword = () => useStaffMutation((api, id: string) => api.resetPassword(id));
