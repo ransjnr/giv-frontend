@@ -27,9 +27,9 @@ audit log and export reports.
 - Semester check-ins: students who haven't confirmed their needs this semester.
 - Printable support letter for a department or hall, with only what the student consented to share.
 - Reports (admin): planning charts from anonymised totals, CSV export of totals only.
-- Staff management (admin): add or deactivate officers, roles, password change on first sign-in.
+- Staff management (admin): add or deactivate officers, roles and permissions (done, on Convex); still to do: password change on first sign-in.
 - Audit log viewer (admin).
-- Backend: role checks on the server, migrations, routes and tests for all of the above.
+- Backend (now Convex): role and permission checks on the server (done for staff management and the existing pages); functions and tests for the rest of the above.
 
 ## Phase 3: Accessibility testing, security and polish
 

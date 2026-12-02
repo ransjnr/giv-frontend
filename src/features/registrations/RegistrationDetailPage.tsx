@@ -4,7 +4,6 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckIcon,
-  FileTextIcon,
   MailIcon,
   MessageCircleIcon,
   MessagesSquareIcon,
@@ -19,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState, PageHeader, usePageTitle } from '@/components/page';
 import { RegistrationStatusBadge } from '@/components/StatusBadge';
-import { useRegistration } from '@/api/queries';
+import { useRegistration, useLogView } from '@/api/queries';
 import type { RegistrationData } from '@/api/schema';
 import {
   academicLabels,
@@ -28,7 +27,6 @@ import {
   deviceLabels,
   difficultyLabels,
   documentationLabels,
-  durationLabels,
   examLabels,
   functionLabels,
   labelOf,
@@ -45,6 +43,7 @@ import { StatusDialog } from './StatusDialog';
 export function RegistrationDetailPage() {
   const { studentId = '' } = useParams();
   const { data, error, refetch, isPending } = useRegistration(studentId);
+  useLogView('registration', studentId, !!data);
   const [dialog, setDialog] = useState<ActiveRegistrationStatus | null>(null);
   usePageTitle(data ? `${data.student.fullName} · Registration` : 'Registration');
 
@@ -234,12 +233,12 @@ const LEVEL_STYLE = {
 function DisabilityCard({ d }: { d: RegistrationData['disability'] }) {
   const functions = Object.entries(d.functions) as [keyof typeof functionLabels, keyof typeof LEVEL_STYLE][];
   const conditions = d.conditions.map((c) =>
-    c === 'other' && d.otherCondition ? `Other: ${d.otherCondition}` : labelOf(conditionLabels, c),
+    c === 'other' && d.otherCondition ? `Others: ${d.otherCondition}` : labelOf(conditionLabels, c),
   );
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Difficulties and conditions</CardTitle>
+        <CardTitle>Difficulties and special needs</CardTitle>
         <CardDescription>What the student told us. Questions follow the Washington Group short set.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -265,26 +264,13 @@ function DisabilityCard({ d }: { d: RegistrationData['disability'] }) {
 
         <section aria-labelledby="cond-h">
           <h3 id="cond-h" className="mb-2 text-sm font-medium">
-            Conditions
+            Special needs
           </h3>
-          <Chips items={conditions} empty="No condition named." />
+          <Chips items={conditions} empty="None named." />
         </section>
 
         <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-          <Item label="How long" value={`${labelOf(durationLabels, d.duration)}`} />
-          <Item
-            label="Medical report"
-            value={
-              <span className="inline-flex flex-wrap items-center gap-2">
-                {labelOf(documentationLabels, d.documentation)}
-                {d.documentName && (
-                  <span className="inline-flex items-center gap-1 text-muted-foreground">
-                    <FileTextIcon aria-hidden className="size-4" /> {d.documentName} (name only, file not uploaded)
-                  </span>
-                )}
-              </span>
-            }
-          />
+          <Item label="Medical report or letter" value={labelOf(documentationLabels, d.documentation)} />
         </dl>
 
         {d.description && (
@@ -301,13 +287,14 @@ function DisabilityCard({ d }: { d: RegistrationData['disability'] }) {
 }
 
 function SupportCard({ s }: { s: RegistrationData['support'] }) {
+  // Ticked options, then anything the student typed under "Others" (older records may not have these).
+  const typed = (text: string | undefined) => (text?.trim() ? [`Others: ${text.trim()}`] : []);
   const groups: [string, string[]][] = [
-    ['Exams', s.exams.map((c) => labelOf(examLabels, c))],
-    ['Lectures and studying', s.academic.map((c) => labelOf(academicLabels, c))],
-    ['Accommodation and getting around', s.living.map((c) => labelOf(livingLabels, c))],
-    ['Devices they use', s.devicesUsed.map((c) => labelOf(deviceLabels, c))],
-    ['Devices they need', s.devicesNeeded.map((c) => labelOf(deviceLabels, c))],
-    ['Other support', s.other.map((c) => labelOf(otherSupportLabels, c))],
+    ['Exams', [...s.exams.map((c) => labelOf(examLabels, c)), ...typed(s.examsOther)]],
+    ['Lectures and studying', [...s.academic.map((c) => labelOf(academicLabels, c)), ...typed(s.academicOther)]],
+    ['Accommodation and getting around', [...s.living.map((c) => labelOf(livingLabels, c)), ...typed(s.livingOther)]],
+    ['Devices they use', [...s.devicesUsed.map((c) => labelOf(deviceLabels, c)), ...typed(s.devicesOther)]],
+    ['Other support', [...s.other.map((c) => labelOf(otherSupportLabels, c)), ...typed(s.otherSupportOther)]],
   ];
   return (
     <Card>
@@ -316,20 +303,20 @@ function SupportCard({ s }: { s: RegistrationData['support'] }) {
         <CardDescription>What the student asked GIV to arrange.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
+        {s.notes && (
+          <figure className="rounded-lg border-l-4 border-primary/40 bg-muted/40 p-4">
+            <figcaption className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              The support they need, in their words
+            </figcaption>
+            <blockquote className="whitespace-pre-line">{s.notes}</blockquote>
+          </figure>
+        )}
         {groups.map(([title, items]) => (
           <section key={title} aria-label={title}>
             <h3 className="mb-2 text-sm font-medium">{title}</h3>
             <Chips items={items} />
           </section>
         ))}
-        {s.notes && (
-          <figure className="rounded-lg border-l-4 border-primary/40 bg-muted/40 p-4">
-            <figcaption className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Anything else, in their words
-            </figcaption>
-            <blockquote className="whitespace-pre-line">{s.notes}</blockquote>
-          </figure>
-        )}
       </CardContent>
     </Card>
   );

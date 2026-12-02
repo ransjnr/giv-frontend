@@ -10,7 +10,6 @@ import type {
   DEVICES,
   DIFFICULTY_LEVELS,
   DOCUMENTATION,
-  DURATIONS,
   EXAM_SUPPORT,
   FUNCTION_AREAS,
   LIVING_SUPPORT,
@@ -42,7 +41,7 @@ export const contactMethodLabels: Labels<typeof CONTACT_METHODS> = {
 };
 
 export const residenceLabels: Labels<typeof RESIDENCE_TYPES> = {
-  hall: { label: 'University hall' },
+  hall: { label: 'Hall' },
   hostel: { label: 'Private hostel' },
   private: { label: 'Rented room or apartment' },
   home: { label: 'Family home, off campus' },
@@ -68,7 +67,7 @@ export const difficultyLabels: Labels<typeof DIFFICULTY_LEVELS> = {
 export const conditionLabels: Labels<typeof CONDITIONS> = {
   blind_low_vision: { label: 'Blind or low vision' },
   deaf_hard_of_hearing: { label: 'Deaf or hard of hearing' },
-  physical_mobility: { label: 'Physical or mobility disability' },
+  physical_mobility: { label: 'Physical or mobility needs' },
   albinism: { label: 'Albinism' },
   learning_difficulty: { label: 'Specific learning difficulty', hint: 'Such as dyslexia' },
   autism: { label: 'Autism' },
@@ -76,16 +75,9 @@ export const conditionLabels: Labels<typeof CONDITIONS> = {
   mental_health: { label: 'Mental health condition' },
   epilepsy: { label: 'Epilepsy' },
   sickle_cell: { label: 'Sickle cell disease' },
-  chronic_illness: { label: 'Other long-term illness' },
+  chronic_illness: { label: 'Other chronic illness' },
   speech: { label: 'Speech impairment' },
-  other: { label: 'Something else' },
-};
-
-export const durationLabels: Labels<typeof DURATIONS> = {
-  permanent: { label: 'Permanent', hint: 'From birth, or it will not change' },
-  long_term: { label: 'Long-term', hint: 'More than 12 months' },
-  temporary: { label: 'Temporary', hint: 'For example, an injury' },
-  not_sure: { label: "I'm not sure" },
+  other: { label: 'Others' },
 };
 
 export const documentationLabels: Labels<typeof DOCUMENTATION> = {
@@ -145,9 +137,8 @@ export const deviceLabels: Labels<typeof DEVICES> = {
 export const otherSupportLabels: Labels<typeof OTHER_SUPPORT> = {
   counselling: { label: 'Counselling' },
   health_services: { label: 'Health services' },
-  financial_support: { label: 'Financial support or bursaries' },
   mentorship: { label: 'A mentor' },
-  peer_support: { label: 'Meeting other students with disabilities' },
+  peer_support: { label: 'Meeting other students with special needs' },
   career_support: { label: 'Internship and career support' },
   assistive_tech_training: { label: 'Training on assistive technology' },
 };
@@ -178,8 +169,7 @@ export const requestCategoryLabels: Labels<typeof REQUEST_CATEGORIES> = {
   assistive_device: { label: 'Devices and technology', hint: 'Getting or repairing a device' },
   mobility_transport: { label: 'Getting around campus', hint: 'Transport, routes, ramps' },
   counselling: { label: 'Counselling and wellbeing' },
-  financial: { label: 'Financial support' },
-  other: { label: 'Something else' },
+  other: { label: 'Others' },
 };
 
 export const urgencyLabels: Labels<typeof URGENCY> = {
@@ -202,7 +192,6 @@ export const options = {
   residence: toOptions(residenceLabels),
   difficulty: toOptions(difficultyLabels),
   conditions: toOptions(conditionLabels),
-  duration: toOptions(durationLabels),
   documentation: toOptions(documentationLabels),
   academic: toOptions(academicLabels),
   exams: toOptions(examLabels),

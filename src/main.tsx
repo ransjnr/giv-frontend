@@ -4,11 +4,19 @@ import { RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
-import { ApiError } from '@/api/client';
+import { ConvexAuthProvider } from '@convex-dev/auth/react';
+import { ApiError, authApi, convex } from '@/api/client';
 import { AuthProvider } from '@/auth/AuthProvider';
 import { ThemeProvider } from '@/lib/theme';
 import { router } from '@/app/router';
 import './index.css';
+
+// Staff details were once kept in the browser while the staff API was being built; they now live on the server.
+try {
+  localStorage.removeItem('giv.staff');
+} catch {
+  /* storage blocked */
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,12 +33,15 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <TooltipProvider>
-            <RouterProvider router={router} />
-            <Toaster position="top-right" closeButton />
-          </TooltipProvider>
-        </AuthProvider>
+        {/* Staff sessions are kept for this browser tab only. */}
+        <ConvexAuthProvider client={convex} api={authApi} storage={window.sessionStorage} ambientSignIns={[]}>
+          <AuthProvider>
+            <TooltipProvider>
+              <RouterProvider router={router} />
+              <Toaster position="top-right" closeButton />
+            </TooltipProvider>
+          </AuthProvider>
+        </ConvexAuthProvider>
       </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,

@@ -12,7 +12,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ErrorState, PageHeader, usePageTitle } from '@/components/page';
 import { NeededBy, RequestStatusBadge, UrgencyBadge } from '@/components/StatusBadge';
-import { useReply, useRequest, useSetRequestStatus } from '@/api/queries';
+import { useReply, useRequest, useSetRequestStatus, useLogView } from '@/api/queries';
 import type { SupportRequest } from '@/api/schema';
 import { requestCategoryLabels } from '@/content/options';
 import { requestStatus } from '@/content/staff';
@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 export function RequestDetailPage() {
   const { id = '' } = useParams();
   const { data, error, refetch, isPending } = useRequest(id);
+  useLogView('request', id, !!data);
   usePageTitle(data ? `${data.request.title} · ${data.request.id}` : 'Support request');
 
   if (error && !data) {

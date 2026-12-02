@@ -25,6 +25,33 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export type StaffMember = { id: string; email: string; fullName: string; role: StaffRole };
 
+/** What an officer may do. Acting on an area needs viewing it. Admins hold every permission and can manage staff. */
+export const STAFF_PERMISSIONS = ['registrations.view', 'registrations.update', 'requests.view', 'requests.reply'] as const;
+export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
+
+/** One row of Staff & access (admins only). */
+export type StaffAccount = StaffMember & {
+  active: boolean;
+  permissions: StaffPermission[];
+  createdAt: string;
+  addedBy?: string;
+  lastSignInAt?: string;
+};
+
+export const newStaffSchema = z.object({
+  fullName: z.string().trim().min(2, 'Enter their full name').max(120),
+  email: z.email('Enter a work email address, for example name@knust.edu.gh').trim().toLowerCase().max(200),
+  role: z.enum(STAFF_ROLES),
+  permissions: z.array(z.enum(STAFF_PERMISSIONS)),
+});
+export type NewStaff = z.infer<typeof newStaffSchema>;
+
+export const staffAccessSchema = z.object({ role: z.enum(STAFF_ROLES), permissions: z.array(z.enum(STAFF_PERMISSIONS)) });
+export type StaffAccessChange = z.infer<typeof staffAccessSchema>;
+
+/** Returned when an account is created or its password is reset. The password is shown once and never stored. */
+export type IssuedPassword = { account: StaffAccount; temporaryPassword: string };
+
 export const staffLoginSchema = z.object({
   email: z.string().trim().toLowerCase().max(200),
   password: z.string().min(1).max(200),

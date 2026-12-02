@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect } from 'react';
+import { useConvexAuth } from 'convex/react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RegistrationListQuery, RequestListQuery } from './admin';
 import type { RegistrationStatus } from './schema';
-import { api } from './client';
-import { staffApiFor, type IssuedPassword, type NewStaff, type StaffAccessChange, type StaffAccount, type StaffApi } from './staff';
+import { api, clean, fn } from './client';
+import { useLiveSync } from './live';
+import type { IssuedPassword, NewStaff, StaffAccessChange, StaffAccount } from './admin';
 import { useAuth } from '@/auth/AuthProvider';
 
 /** Query keys in one place, so mutations can refresh exactly what changed. */
@@ -15,7 +17,14 @@ export const keys = {
   request: (id: string) => ['request', id] as const,
 };
 
-export const useStats = () => useQuery({ queryKey: keys.stats, queryFn: api.stats, refetchInterval: 60_000 });
+/** Live args only once signed in (the live subscription is authenticated by Convex Auth). */
+const whenSignedIn = <T extends object>(authed: boolean, args: T) => (authed ? args : null);
+
+export function useStats() {
+  const authed = useConvexAuth().isAuthenticated;
+  useLiveSync(fn.stats, whenSignedIn(authed, {}), keys.stats);
+  return useQuery({ queryKey: keys.stats, queryFn: api.stats });
+}
 
 export const useRegistrations = (q: RegistrationListQuery) =>
   useQuery({ queryKey: keys.registrations(q), queryFn: () => api.registrations(q), placeholderData: keepPreviousData });
@@ -23,11 +32,17 @@ export const useRegistrations = (q: RegistrationListQuery) =>
 export const useRegistration = (id: string) =>
   useQuery({ queryKey: keys.registration(id), queryFn: () => api.registration(id) });
 
-export const useRequests = (q: RequestListQuery) =>
-  useQuery({ queryKey: keys.requests(q), queryFn: () => api.requests(q), placeholderData: keepPreviousData });
+export function useRequests(q: RequestListQuery) {
+  const authed = useConvexAuth().isAuthenticated;
+  useLiveSync(fn.requests, whenSignedIn(authed, { query: clean(q) }), keys.requests(q));
+  return useQuery({ queryKey: keys.requests(q), queryFn: () => api.requests(q), placeholderData: keepPreviousData });
+}
 
-export const useRequest = (id: string) =>
-  useQuery({ queryKey: keys.request(id), queryFn: () => api.request(id), refetchInterval: 30_000 });
+export function useRequest(id: string) {
+  const authed = useConvexAuth().isAuthenticated;
+  useLiveSync(fn.request, id ? whenSignedIn(authed, { id }) : null, keys.request(id));
+  return useQuery({ queryKey: keys.request(id), queryFn: () => api.request(id) });
+}
 
 export function useSetRegistrationStatus(studentId: string) {
   const qc = useQueryClient();
@@ -72,23 +87,17 @@ export function useSetRequestStatus(id: string) {
 
 export const staffKey = ['staff'] as const;
 
-/** The staff directory for the signed-in admin. */
-function useStaffApi() {
-  const { staff } = useAuth();
-  return useMemo(() => (staff?.role === 'admin' ? staffApiFor(staff) : null), [staff]);
-}
-
+/** The staff directory. Only admins can load it (the backend checks too). */
 export function useStaffList() {
-  const staffApi = useStaffApi();
-  return useQuery({ queryKey: staffKey, queryFn: () => staffApi!.list(), enabled: !!staffApi });
+  const isAdmin = useAuth().staff?.role === 'admin';
+  return useQuery({ queryKey: staffKey, queryFn: api.staff.list, enabled: isAdmin });
 }
 
 /** Wraps a staff change so the list refreshes with the saved account afterwards. */
-function useStaffMutation<V, R extends StaffAccount | IssuedPassword>(run: (api: StaffApi, v: V) => Promise<R>) {
-  const staffApi = useStaffApi();
+function useStaffMutation<V, R extends StaffAccount | IssuedPassword>(run: (v: V) => Promise<R>) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: V) => run(staffApi!, v),
+    mutationFn: run,
     onSuccess: (result) => {
       const account: StaffAccount =
         'temporaryPassword' in result ? (result as IssuedPassword).account : (result as StaffAccount);
@@ -100,8 +109,26 @@ function useStaffMutation<V, R extends StaffAccount | IssuedPassword>(run: (api:
   });
 }
 
-export const useCreateStaff = () => useStaffMutation((api, v: NewStaff) => api.create(v));
+export const useCreateStaff = () => useStaffMutation((v: NewStaff) => api.staff.create(v));
 export const useUpdateStaffAccess = () =>
-  useStaffMutation((api, v: { id: string } & StaffAccessChange) => api.updateAccess(v.id, { role: v.role, permissions: v.permissions }));
-export const useSetStaffActive = () => useStaffMutation((api, v: { id: string; active: boolean }) => api.setActive(v.id, v.active));
-export const useResetStaffPassword = () => useStaffMutation((api, id: string) => api.resetPassword(id));
+  useStaffMutation((v: { id: string } & StaffAccessChange) => api.staff.updateAccess(v.id, { role: v.role, permissions: v.permissions }));
+export const useSetStaffActive = () => useStaffMutation((v: { id: string; active: boolean }) => api.staff.setActive(v.id, v.active));
+export const useResetStaffPassword = () => useStaffMutation((id: string) => api.staff.resetPassword(id));
+
+// ───────── Audit ─────────
+
+const logged = new Set<string>();
+
+/** Records once per page visit that this officer opened a student's record (the backend keeps an audit log). */
+export function useLogView(kind: 'registration' | 'request', target: string, loaded: boolean) {
+  useEffect(() => {
+    const key = `${kind}:${target}`;
+    if (!loaded || !target || logged.has(key)) return;
+    logged.add(key);
+    api.logView(kind, target).catch(() => logged.delete(key));
+    return () => {
+      // Leaving the page: log again on the next visit (StrictMode's immediate re-run keeps the entry).
+      setTimeout(() => logged.delete(key), 1000);
+    };
+  }, [kind, target, loaded]);
+}

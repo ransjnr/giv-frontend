@@ -29,7 +29,10 @@ export const FUNCTION_AREAS = [
   'psychosocial',
 ] as const;
 
-/** Washington Group response scale (we drop "no difficulty": unselected means none). */
+/**
+ * Washington Group response scale (we drop "no difficulty": unselected means none). GIV asked for "cannot" to be taken
+ * off the form; it stays here only so older registrations that used it still load and display.
+ */
 export const DIFFICULTY_LEVELS = ['some', 'a_lot', 'cannot'] as const;
 
 export const CONDITIONS = [
@@ -48,7 +51,6 @@ export const CONDITIONS = [
   'other',
 ] as const;
 
-export const DURATIONS = ['permanent', 'long_term', 'temporary', 'not_sure'] as const;
 export const DOCUMENTATION = ['yes', 'no', 'in_progress'] as const;
 
 export const ACADEMIC_SUPPORT = [
@@ -102,7 +104,6 @@ export const DEVICES = [
 export const OTHER_SUPPORT = [
   'counselling',
   'health_services',
-  'financial_support',
   'mentorship',
   'peer_support',
   'career_support',
@@ -140,7 +141,11 @@ export const contactSchema = z
     phone: ghPhone,
     whatsappSameAsPhone: z.boolean(),
     whatsapp: z.string().trim().optional(),
-    personalEmail: z.email('Enter a valid email address, for example ama@gmail.com').optional().or(z.literal('')),
+    personalEmail: z
+      .string()
+      .trim()
+      .min(1, 'Enter your personal email address')
+      .pipe(z.email('Enter a valid email address, for example ama@gmail.com')),
     contactMethods: z.array(z.enum(CONTACT_METHODS)).min(1, 'Choose at least one way for GIV to reach you'),
     residenceType: z.enum(RESIDENCE_TYPES, { error: 'Tell us where you stay' }),
     residenceName: optionalText,
@@ -156,10 +161,8 @@ export const disabilitySchema = z
     functions: z.partialRecord(z.enum(FUNCTION_AREAS), z.enum(DIFFICULTY_LEVELS)),
     conditions: z.array(z.enum(CONDITIONS)),
     otherCondition: optionalText,
-    duration: z.enum(DURATIONS, { error: 'Choose how long this has affected you' }),
     description: optionalText,
-    documentation: z.enum(DOCUMENTATION, { error: 'Choose one option' }),
-    documentName: z.string().optional(),
+    documentation: z.enum(DOCUMENTATION, { error: 'Tell us whether you have a medical report or letter' }),
   })
   .superRefine((v, ctx) => {
     if (Object.keys(v.functions).length === 0 && v.conditions.length === 0) {
@@ -170,18 +173,23 @@ export const disabilitySchema = z
       });
     }
     if (v.conditions.includes('other') && !v.otherCondition?.trim()) {
-      ctx.addIssue({ code: 'custom', path: ['otherCondition'], message: 'Tell us the other condition, in your own words' });
+      ctx.addIssue({ code: 'custom', path: ['otherCondition'], message: 'Tell us about your other special needs, in your own words' });
     }
   });
 
+/** Each section has a list to tick and an "Others" box to type anything not listed. `notes` is the student's own words. */
 export const supportSchema = z.object({
-  academic: z.array(z.enum(ACADEMIC_SUPPORT)),
-  exams: z.array(z.enum(EXAM_SUPPORT)),
-  living: z.array(z.enum(LIVING_SUPPORT)),
-  devicesUsed: z.array(z.enum(DEVICES)),
-  devicesNeeded: z.array(z.enum(DEVICES)),
-  other: z.array(z.enum(OTHER_SUPPORT)),
   notes: optionalText,
+  academic: z.array(z.enum(ACADEMIC_SUPPORT)),
+  academicOther: optionalText,
+  exams: z.array(z.enum(EXAM_SUPPORT)),
+  examsOther: optionalText,
+  living: z.array(z.enum(LIVING_SUPPORT)),
+  livingOther: optionalText,
+  devicesUsed: z.array(z.enum(DEVICES)),
+  devicesOther: optionalText,
+  other: z.array(z.enum(OTHER_SUPPORT)),
+  otherSupportOther: optionalText,
 });
 
 export const emergencySchema = z.object({
@@ -255,7 +263,6 @@ export const REQUEST_CATEGORIES = [
   'assistive_device',
   'mobility_transport',
   'counselling',
-  'financial',
   'other',
 ] as const;
 

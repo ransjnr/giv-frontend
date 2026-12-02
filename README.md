@@ -11,8 +11,8 @@ this app uses its `/api/admin/*` routes (see that repo's `docs/api-admin.md`).
 Start the backend first. In `pwd-giv-backend`:
 
 ```bash
-npm run db:seed:sample   # demo accounts plus fictional sample students and requests
-npm run dev              # API on http://localhost:8787
+npm run dev              # Convex backend (local deployment on http://127.0.0.1:3210)
+npm run seed:sample      # in a second terminal: demo accounts plus fictional sample data
 ```
 
 Then here:
@@ -31,8 +31,9 @@ Sign in with a demo staff account from the backend README (development only; nev
 | `npm run preview` | Serve the production build on port 4174 |
 | `npm run typecheck` | Type-check only |
 
-The app calls the API at `VITE_API_URL`, or http://localhost:8787 when it isn't set (see [`.env.example`](.env.example)).
-For a deployment, set `VITE_API_URL` to the API's address and add this app's address to the backend's `CORS_ORIGINS`.
+The app calls the Convex deployment at `VITE_CONVEX_URL`, or http://127.0.0.1:3210 when it isn't set (see
+[`.env.example`](.env.example)). For a deployment, set `VITE_CONVEX_URL` to the deployment URL. The overview,
+sidebar counts, request queue and request conversations update live as students send requests and replies.
 [`vercel.json`](vercel.json) makes page links work on Vercel.
 
 ## Stack
@@ -47,7 +48,7 @@ Recharts (through shadcn charts), Lucide icons and Poppins. Light, dark, or foll
 src/
   api/          schema.ts and admin.ts (copies of the backend contract), client.ts (all API calls), queries.ts (data hooks),
                 staff.ts (staff management)
-  auth/         staff sign-in, session-expiry warning, sign-out when the server ends a session
+  auth/         staff sign-in (Convex Auth, work email), session-expiry warning, sign-out when the server ends a session
   components/   ui/ (shadcn components), layout/ (sidebar, header, Ctrl+K search), data table, status badges, page helpers
   content/      options.ts (copy of the student portal's labels), staff.ts (staff-facing status wording),
                 staff-access.ts (roles and access wording)
@@ -61,10 +62,11 @@ and students see the same words.
 
 ## Privacy and accessibility
 
-- The staff session is kept in `sessionStorage` and ends when the tab closes. Signing out clears all cached student
-  data. Staff are warned five minutes before a session expires.
-- No student data is written to `localStorage`; only the colour theme is, and the staff directory until the backend's
-  staff routes are connected (see below).
+- Staff sign in with their work email through Convex Auth. The session is kept for the browser tab only (it ends when
+  the tab closes) and lasts at most 8 hours; staff are warned five minutes before. Deactivating someone signs them out
+  straight away. Signing out clears all cached student data.
+- No student data is written to `localStorage`; only the colour theme is.
+- Opening a student's registration or request is recorded in the backend's audit log.
 - Consent is shown first on every registration. If a student hasn't agreed to share with their department or hall,
   the page says so.
 - Target: WCAG 2.2 AA. Keyboard-only use, visible focus, screen-reader landmarks and headings, focus moved to each
@@ -77,9 +79,8 @@ on (registrations, support requests), reset passwords (a one-time temporary pass
 reactivate accounts. Nobody can change their own role or deactivate themselves, and the last active admin can't be
 removed. Officers who open `/staff` are told to ask an admin.
 
-The backend doesn't have staff routes yet, so [`src/api/staff.ts`](src/api/staff.ts) keeps the directory in the
-browser's `localStorage` (`giv.staff`), and accounts added there can't sign in yet. The routes the page needs are listed
-at the top of that file. When the backend has them, set `VITE_STAFF_API=server`; the screens don't change.
+Staff accounts live in the backend (`staff:*` functions), so people added here can sign in straight away with
+their temporary password, and the backend enforces each officer's permissions and the rules above.
 
 ## Plan
 
