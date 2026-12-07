@@ -4,12 +4,13 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckIcon,
+  FileTextIcon,
+  HeartHandshakeIcon,
   MailIcon,
   MessageCircleIcon,
   MessagesSquareIcon,
   PhoneIcon,
   ShieldCheckIcon,
-  ShieldAlertIcon,
   XIcon,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,7 +20,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState, PageHeader, usePageTitle } from '@/components/page';
 import { RegistrationStatusBadge } from '@/components/StatusBadge';
 import { useRegistration, useLogView } from '@/api/queries';
-import type { RegistrationData } from '@/api/schema';
+import { api, ApiError } from '@/api/client';
+import { MOVED_TO_EMOTIONAL, type DocumentFile, type RegistrationData } from '@/api/schema';
 import {
   academicLabels,
   conditionLabels,
@@ -27,6 +29,7 @@ import {
   deviceLabels,
   difficultyLabels,
   documentationLabels,
+  emotionalSupportLabels,
   examLabels,
   functionLabels,
   labelOf,
@@ -93,7 +96,7 @@ export function RegistrationDetailPage() {
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             <ConsentCard consent={reg.consent} />
-            <DisabilityCard d={reg.disability} />
+            <DisabilityCard d={reg.disability} studentId={student.studentId} />
             <SupportCard s={reg.support} />
           </div>
           <div className="space-y-6">
@@ -168,42 +171,26 @@ function YesNo({ yes }: { yes: boolean }) {
   );
 }
 
-/** Consent comes first: it decides who else may see any of this. */
+/** The student's one consent: accurate details, processed ethically to arrange their support. */
 function ConsentCard({ consent }: { consent: RegistrationData['consent'] }) {
-  const sharesAny = consent.shareWithFaculty || consent.shareWithHall;
   return (
-    <Card className={cn('border-l-4', sharesAny ? 'border-l-primary' : 'border-l-orange-500')}>
+    <Card className="border-l-4 border-l-primary">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          {sharesAny ? (
-            <ShieldCheckIcon aria-hidden className="size-5 text-primary" />
-          ) : (
-            <ShieldAlertIcon aria-hidden className="size-5 text-orange-600 dark:text-orange-400" />
-          )}
+          <ShieldCheckIcon aria-hidden className="size-5 text-primary" />
           Consent
         </CardTitle>
         <CardDescription>
-          {sharesAny
-            ? 'Only share details with the people the student agreed to below.'
-            : 'This student has not agreed to share details beyond the GIV Office. Ask them before contacting anyone.'}
+          Share with a department, lecturers or a hall only what this student's support needs, never the full record.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          {[
-            ['GIV Office may see these details', consent.shareWithGiv],
-            ['Share needs with their department and lecturers', consent.shareWithFaculty],
-            ['Share needs with their hall or hostel', consent.shareWithHall],
-            ['Contact them about events and opportunities', consent.contactForEvents],
-          ].map(([label, yes]) => (
-            <div key={label as string} className="flex items-start justify-between gap-3 rounded-lg border p-3">
-              <dt>{label as string}</dt>
-              <dd className="shrink-0">
-                <YesNo yes={yes as boolean} />
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div className="flex items-start justify-between gap-3 rounded-lg border p-3 text-sm">
+          <p>Confirmed their details are accurate, and agreed that GIV may process them ethically to arrange their support</p>
+          <span className="shrink-0">
+            <YesNo yes={consent.declaration} />
+          </span>
+        </div>
       </CardContent>
     </Card>
   );
@@ -230,7 +217,7 @@ const LEVEL_STYLE = {
   cannot: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
 } as const;
 
-function DisabilityCard({ d }: { d: RegistrationData['disability'] }) {
+function DisabilityCard({ d, studentId }: { d: RegistrationData['disability']; studentId: string }) {
   const functions = Object.entries(d.functions) as [keyof typeof functionLabels, keyof typeof LEVEL_STYLE][];
   const conditions = d.conditions.map((c) =>
     c === 'other' && d.otherCondition ? `Others: ${d.otherCondition}` : labelOf(conditionLabels, c),
@@ -272,6 +259,7 @@ function DisabilityCard({ d }: { d: RegistrationData['disability'] }) {
         <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
           <Item label="Medical report or letter" value={labelOf(documentationLabels, d.documentation)} />
         </dl>
+        {d.documents && d.documents.length > 0 && <Documents files={d.documents} studentId={studentId} />}
 
         {d.description && (
           <figure className="rounded-lg border-l-4 border-primary/40 bg-muted/40 p-4">
@@ -286,15 +274,62 @@ function DisabilityCard({ d }: { d: RegistrationData['disability'] }) {
   );
 }
 
+/** The uploaded report or letter. Each opening is logged on the server. */
+function Documents({ files, studentId }: { files: DocumentFile[]; studentId: string }) {
+  const [error, setError] = useState('');
+  const open = async (f: DocumentFile) => {
+    setError('');
+    // Open the tab now (browsers block tabs opened after a wait), then point it at the file.
+    const tab = window.open('', '_blank');
+    try {
+      const url = await api.openDocument(studentId, f.id);
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else window.location.assign(url);
+    } catch (e) {
+      tab?.close();
+      setError(e instanceof ApiError ? e.message : 'Could not open that file. Please try again.');
+    }
+  };
+  return (
+    <section aria-labelledby="docs-h">
+      <h3 id="docs-h" className="mb-2 text-sm font-medium">
+        Files the student uploaded
+      </h3>
+      <ul className="space-y-2">
+        {files.map((f) => (
+          <li key={f.id} className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm">
+            <FileTextIcon aria-hidden className="size-5 shrink-0 text-primary" />
+            <span className="min-w-0 flex-1 break-all">{f.name}</span>
+            <span className="text-muted-foreground tabular-nums">{Math.max(1, Math.round(f.size / 1024))} KB</span>
+            <Button variant="outline" size="sm" onClick={() => void open(f)} aria-label={`Open ${f.name}`}>
+              Open
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function SupportCard({ s }: { s: RegistrationData['support'] }) {
   // Ticked options, then anything the student typed under "Others" (older records may not have these).
   const typed = (text: string | undefined) => (text?.trim() ? [`Others: ${text.trim()}`] : []);
+  // Counselling and peer support were under "Other support" before emotional wellbeing had its own part.
+  const isMoved = (o: string) => (MOVED_TO_EMOTIONAL as readonly string[]).includes(o);
+  const emotional = [...new Set([...(s.emotional ?? []), ...s.other.filter(isMoved)])].map((c) => labelOf(emotionalSupportLabels, c));
   const groups: [string, string[]][] = [
     ['Exams', [...s.exams.map((c) => labelOf(examLabels, c)), ...typed(s.examsOther)]],
     ['Lectures and studying', [...s.academic.map((c) => labelOf(academicLabels, c)), ...typed(s.academicOther)]],
-    ['Accommodation and getting around', [...s.living.map((c) => labelOf(livingLabels, c)), ...typed(s.livingOther)]],
+    ['Accommodation and mobility', [...s.living.map((c) => labelOf(livingLabels, c)), ...typed(s.livingOther)]],
     ['Devices they use', [...s.devicesUsed.map((c) => labelOf(deviceLabels, c)), ...typed(s.devicesOther)]],
-    ['Other support', [...s.other.map((c) => labelOf(otherSupportLabels, c)), ...typed(s.otherSupportOther)]],
+    ['Other support', [...s.other.filter((o) => !isMoved(o)).map((c) => labelOf(otherSupportLabels, c)), ...typed(s.otherSupportOther)]],
   ];
   return (
     <Card>
@@ -311,6 +346,19 @@ function SupportCard({ s }: { s: RegistrationData['support'] }) {
             <blockquote className="whitespace-pre-line">{s.notes}</blockquote>
           </figure>
         )}
+        <section
+          aria-labelledby="emo-h"
+          className={cn('rounded-lg border p-4', (emotional.length > 0 || s.emotionalOther?.trim()) && 'border-rose-300 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/30')}
+        >
+          <h3 id="emo-h" className="mb-2 flex items-center gap-2 text-sm font-medium">
+            <HeartHandshakeIcon aria-hidden className="size-4 text-rose-700 dark:text-rose-300" />
+            Emotional and mental wellbeing
+          </h3>
+          <Chips items={emotional} empty="Nothing asked for." />
+          {s.emotionalOther?.trim() && (
+            <blockquote className="mt-3 border-l-4 border-rose-300 pl-3 whitespace-pre-line dark:border-rose-800">{s.emotionalOther}</blockquote>
+          )}
+        </section>
         {groups.map(([title, items]) => (
           <section key={title} aria-label={title}>
             <h3 className="mb-2 text-sm font-medium">{title}</h3>

@@ -96,6 +96,8 @@ export type RegistrationSummary = {
   submittedAt: string;
   updatedAt: string;
   confirmedAt?: string;
+  /** The student asked for emotional or mental wellbeing support, so officers can spot it in the list. */
+  emotionalSupport?: boolean;
 };
 
 /** The registrations list, plus the values the filters can offer. */

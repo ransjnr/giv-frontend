@@ -29,8 +29,12 @@ export function useStats() {
 export const useRegistrations = (q: RegistrationListQuery) =>
   useQuery({ queryKey: keys.registrations(q), queryFn: () => api.registrations(q), placeholderData: keepPreviousData });
 
-export const useRegistration = (id: string) =>
-  useQuery({ queryKey: keys.registration(id), queryFn: () => api.registration(id) });
+/** Live: a student's updates (or a file they remove) show without a reload. */
+export function useRegistration(id: string) {
+  const authed = useConvexAuth().isAuthenticated;
+  useLiveSync(fn.registration, whenSignedIn(authed, { studentId: id }), keys.registration(id));
+  return useQuery({ queryKey: keys.registration(id), queryFn: () => api.registration(id) });
+}
 
 export function useRequests(q: RequestListQuery) {
   const authed = useConvexAuth().isAuthenticated;

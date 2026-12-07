@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { SearchIcon, XIcon } from 'lucide-react';
+import { HeartHandshakeIcon, SearchIcon, XIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,11 @@ const columns: Column<RegistrationSummary>[] = [
           {r.fullName}
         </Link>
         <p className="text-sm text-muted-foreground tabular-nums">{r.studentId}</p>
+        {r.emotionalSupport && (
+          <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-900 dark:bg-rose-950 dark:text-rose-200">
+            <HeartHandshakeIcon aria-hidden className="size-3.5" /> Emotional support
+          </p>
+        )}
       </div>
     ),
     className: 'whitespace-normal',
