@@ -139,10 +139,8 @@ export const deviceLabels: Labels<typeof DEVICES> = {
 export const emotionalSupportLabels: Labels<typeof EMOTIONAL_SUPPORT> = {
   counselling: { label: 'Talking to a counsellor', hint: 'Private sessions with a trained counsellor' },
   check_ins: { label: 'Regular check-ins', hint: 'A GIV officer checks how you are doing' },
-  stress_anxiety: { label: 'Help with stress, anxiety or low mood' },
+  stress_anxiety: { label: 'Help with stress, anxiety' },
   peer_support: { label: 'Meeting other students with special needs', hint: 'Peer support groups' },
-  settling_in: { label: 'Help settling into university life' },
-  crisis_contacts: { label: 'Knowing who to call in a crisis' },
 };
 
 export const otherSupportLabels: Labels<typeof OTHER_SUPPORT> = {
@@ -150,7 +148,6 @@ export const otherSupportLabels: Labels<typeof OTHER_SUPPORT> = {
   health_services: { label: 'Health services' },
   mentorship: { label: 'A mentor' },
   peer_support: { label: 'Meeting other students with special needs' },
-  career_support: { label: 'Internship and career support' },
   assistive_tech_training: { label: 'Training on assistive technology' },
 };
 
