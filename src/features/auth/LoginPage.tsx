@@ -139,7 +139,7 @@ export function LoginPage() {
 
       <aside aria-label="About Ability Connect" className="relative hidden overflow-hidden bg-brand-deep lg:block">
         <img
-          src="/media/seminar-group-photo-1280.webp"
+          src="/media/group-photo-outdoors-1280.webp"
           alt=""
           className="absolute inset-0 h-full w-full object-cover opacity-60"
         />
