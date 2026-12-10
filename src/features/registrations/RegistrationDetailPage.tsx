@@ -174,7 +174,7 @@ function YesNo({ yes }: { yes: boolean }) {
 /** The student's one consent: accurate details, processed ethically to arrange their support. */
 function ConsentCard({ consent }: { consent: RegistrationData['consent'] }) {
   return (
-    <Card className="border-l-4 border-l-primary">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ShieldCheckIcon aria-hidden className="size-5 text-primary" />
@@ -262,7 +262,7 @@ function DisabilityCard({ d, studentId }: { d: RegistrationData['disability']; s
         {d.documents && d.documents.length > 0 && <Documents files={d.documents} studentId={studentId} />}
 
         {d.description && (
-          <figure className="rounded-lg border-l-4 border-primary/40 bg-muted/40 p-4">
+          <figure className="rounded-lg bg-muted/50 p-4">
             <figcaption className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
               In the student's words
             </figcaption>
@@ -339,7 +339,7 @@ function SupportCard({ s }: { s: RegistrationData['support'] }) {
       </CardHeader>
       <CardContent className="space-y-5">
         {s.notes && (
-          <figure className="rounded-lg border-l-4 border-primary/40 bg-muted/40 p-4">
+          <figure className="rounded-lg bg-muted/50 p-4">
             <figcaption className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
               The support they need, in their words
             </figcaption>
@@ -356,7 +356,7 @@ function SupportCard({ s }: { s: RegistrationData['support'] }) {
           </h3>
           <Chips items={emotional} empty="Nothing asked for." />
           {s.emotionalOther?.trim() && (
-            <blockquote className="mt-3 border-l-4 border-rose-300 pl-3 whitespace-pre-line dark:border-rose-800">{s.emotionalOther}</blockquote>
+            <blockquote className="mt-3 rounded-md bg-background/80 p-3 whitespace-pre-line">{s.emotionalOther}</blockquote>
           )}
         </section>
         {groups.map(([title, items]) => (
