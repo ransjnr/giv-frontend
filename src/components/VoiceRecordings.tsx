@@ -7,8 +7,8 @@ import type { VoiceNote } from '@/api/schema';
 import { cn } from '@/lib/utils';
 
 /*
- * Recordings a student spoke an answer with. The text GIV sees was transcribed automatically (Google Gemini) and the
- * student may have edited it, so officers can play the recording to check. Each listen is logged on the server
+ * Recordings a student spoke an answer with. The text GIV sees came from the student's phone or browser speech
+ * recognition and the student may have edited it, so officers can play the recording to check. Each listen is logged on the server
  * (admin:openVoiceNote). The link is only fetched when the officer presses Listen.
  */
 
@@ -27,7 +27,7 @@ export function VoiceRecordings({ notes, what = 'this answer', className }: { no
       </p>
       <p className="mt-0.5 text-xs text-muted-foreground">
         {notes.some((n) => n.transcript !== undefined)
-          ? 'The text was transcribed automatically. Listen to check, in case any words came out wrong.'
+          ? 'The text was picked up automatically as they spoke. Listen to check, in case any words came out wrong.'
           : 'Listen to hear exactly what they said.'}
       </p>
       <ul className="mt-2 space-y-2">
@@ -70,10 +70,10 @@ function Recording({ note, label }: { note: VoiceNote; label: string }) {
         <span className="text-muted-foreground tabular-nums">{duration(note.durationMs)}</span>
       </div>
       {note.transcript === undefined ? (
-        <p className="mt-1 text-xs text-muted-foreground">This recording couldn't be transcribed; the student typed the text themselves.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Their device didn't turn this recording into words; the student typed the text themselves.</p>
       ) : (
         <details className="mt-1">
-          <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">What the transcription heard</summary>
+          <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">What their device heard</summary>
           <p className="mt-1 rounded-md bg-muted/50 p-2 whitespace-pre-line">{note.transcript}</p>
         </details>
       )}
