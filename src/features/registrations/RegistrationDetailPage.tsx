@@ -21,7 +21,8 @@ import { ErrorState, PageHeader, usePageTitle } from '@/components/page';
 import { RegistrationStatusBadge } from '@/components/StatusBadge';
 import { useRegistration, useLogView } from '@/api/queries';
 import { api, ApiError } from '@/api/client';
-import { MOVED_TO_EMOTIONAL, type DocumentFile, type RegistrationData } from '@/api/schema';
+import { MOVED_TO_EMOTIONAL, type DocumentFile, type RegistrationData, type VoiceNote } from '@/api/schema';
+import { VoiceRecordings } from '@/components/VoiceRecordings';
 import {
   academicLabels,
   conditionLabels,
@@ -96,8 +97,8 @@ export function RegistrationDetailPage() {
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             <ConsentCard consent={reg.consent} />
-            <DisabilityCard d={reg.disability} studentId={student.studentId} />
-            <SupportCard s={reg.support} />
+            <DisabilityCard d={reg.disability} studentId={student.studentId} voiceNotes={reg.voiceNotes} />
+            <SupportCard s={reg.support} voiceNotes={reg.voiceNotes} />
           </div>
           <div className="space-y-6">
             <TimelineCard history={registration.history} submittedAt={registration.submittedAt} confirmedAt={registration.confirmedAt} />
@@ -159,6 +160,9 @@ function Item({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
+/** The recordings the student spoke one answer with (`field` is the answer's path, e.g. support.notes). */
+const spoken = (notes: VoiceNote[] | undefined, field: string) => notes?.filter((n) => n.field === field) ?? [];
+
 function YesNo({ yes }: { yes: boolean }) {
   return yes ? (
     <span className="inline-flex items-center gap-1 font-medium text-emerald-800 dark:text-emerald-300">
@@ -217,7 +221,8 @@ const LEVEL_STYLE = {
   cannot: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
 } as const;
 
-function DisabilityCard({ d, studentId }: { d: RegistrationData['disability']; studentId: string }) {
+function DisabilityCard({ d, studentId, voiceNotes }: { d: RegistrationData['disability']; studentId: string; voiceNotes?: VoiceNote[] }) {
+  const described = spoken(voiceNotes, 'disability.description');
   const functions = Object.entries(d.functions) as [keyof typeof functionLabels, keyof typeof LEVEL_STYLE][];
   const conditions = d.conditions.map((c) =>
     c === 'other' && d.otherCondition ? `Others: ${d.otherCondition}` : labelOf(conditionLabels, c),
@@ -261,12 +266,13 @@ function DisabilityCard({ d, studentId }: { d: RegistrationData['disability']; s
         </dl>
         {d.documents && d.documents.length > 0 && <Documents files={d.documents} studentId={studentId} />}
 
-        {d.description && (
+        {(d.description || described.length > 0) && (
           <figure className="rounded-lg bg-muted/50 p-4">
             <figcaption className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
               In the student's words
             </figcaption>
-            <blockquote className="whitespace-pre-line">{d.description}</blockquote>
+            {d.description && <blockquote className="whitespace-pre-line">{d.description}</blockquote>}
+            <VoiceRecordings notes={described} what="their description" className="bg-background/80" />
           </figure>
         )}
       </CardContent>
@@ -318,7 +324,9 @@ function Documents({ files, studentId }: { files: DocumentFile[]; studentId: str
   );
 }
 
-function SupportCard({ s }: { s: RegistrationData['support'] }) {
+function SupportCard({ s, voiceNotes }: { s: RegistrationData['support']; voiceNotes?: VoiceNote[] }) {
+  const notesSpoken = spoken(voiceNotes, 'support.notes');
+  const emotionalSpoken = spoken(voiceNotes, 'support.emotionalOther');
   // Ticked options, then anything the student typed under "Others" (older records may not have these).
   const typed = (text: string | undefined) => (text?.trim() ? [`Others: ${text.trim()}`] : []);
   // Counselling and peer support were under "Other support" before emotional wellbeing had its own part.
@@ -338,17 +346,18 @@ function SupportCard({ s }: { s: RegistrationData['support'] }) {
         <CardDescription>What the student asked GIV to arrange.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        {s.notes && (
+        {(s.notes || notesSpoken.length > 0) && (
           <figure className="rounded-lg bg-muted/50 p-4">
             <figcaption className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
               The support they need, in their words
             </figcaption>
-            <blockquote className="whitespace-pre-line">{s.notes}</blockquote>
+            {s.notes && <blockquote className="whitespace-pre-line">{s.notes}</blockquote>}
+            <VoiceRecordings notes={notesSpoken} what="the support they need" className="bg-background/80" />
           </figure>
         )}
         <section
           aria-labelledby="emo-h"
-          className={cn('rounded-lg border p-4', (emotional.length > 0 || s.emotionalOther?.trim()) && 'border-rose-300 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/30')}
+          className={cn('rounded-lg border p-4', (emotional.length > 0 || s.emotionalOther?.trim() || emotionalSpoken.length > 0) && 'border-rose-300 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/30')}
         >
           <h3 id="emo-h" className="mb-2 flex items-center gap-2 text-sm font-medium">
             <HeartHandshakeIcon aria-hidden className="size-4 text-rose-700 dark:text-rose-300" />
@@ -358,6 +367,7 @@ function SupportCard({ s }: { s: RegistrationData['support'] }) {
           {s.emotionalOther?.trim() && (
             <blockquote className="mt-3 rounded-md bg-background/80 p-3 whitespace-pre-line">{s.emotionalOther}</blockquote>
           )}
+          <VoiceRecordings notes={emotionalSpoken} what="how they are feeling" className="bg-background/80" />
         </section>
         {groups.map(([title, items]) => (
           <section key={title} aria-label={title}>

@@ -13,7 +13,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ErrorState, PageHeader, usePageTitle } from '@/components/page';
 import { NeededBy, RequestStatusBadge, UrgencyBadge } from '@/components/StatusBadge';
 import { useReply, useRequest, useSetRequestStatus, useLogView } from '@/api/queries';
-import type { SupportRequest } from '@/api/schema';
+import type { SupportRequest, VoiceNote } from '@/api/schema';
+import { VoiceRecordings } from '@/components/VoiceRecordings';
 import { requestCategoryLabels } from '@/content/options';
 import { requestStatus } from '@/content/staff';
 import { formatDate, formatDateTime, initials } from '@/lib/format';
@@ -60,9 +61,9 @@ export function RequestDetailPage() {
             Conversation
           </h2>
           <ol className="space-y-4">
-            <Message from="student" author={student.fullName} at={req.createdAt} body={req.details} first />
+            <Message from="student" author={student.fullName} at={req.createdAt} body={req.details} voiceNotes={req.voiceNotes} first />
             {req.messages.map((m) => (
-              <Message key={m.id} from={m.from} author={m.from === 'giv' ? (m.author ?? 'GIV Office') : student.fullName} at={m.at} body={m.body} />
+              <Message key={m.id} from={m.from} author={m.from === 'giv' ? (m.author ?? 'GIV Office') : student.fullName} at={m.at} body={m.body} voiceNotes={m.voiceNotes} />
             ))}
           </ol>
 
@@ -175,12 +176,14 @@ function Message({
   author,
   at,
   body,
+  voiceNotes,
   first,
 }: {
   from: 'student' | 'giv';
   author: string;
   at: string;
   body: string;
+  voiceNotes?: VoiceNote[];
   first?: boolean;
 }) {
   const giv = from === 'giv';
@@ -207,6 +210,7 @@ function Message({
           {first && <span className="text-xs text-muted-foreground">· original request</span>}
         </header>
         <p className="whitespace-pre-line">{body}</p>
+        <VoiceRecordings notes={voiceNotes} what={first ? 'the request' : 'this message'} />
       </article>
     </li>
   );

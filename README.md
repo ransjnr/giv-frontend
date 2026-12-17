@@ -67,6 +67,8 @@ and students see the same words.
   straight away. Signing out clears all cached student data.
 - No student data is written to `localStorage`; only the colour theme is.
 - Opening a student's registration or request is recorded in the backend's audit log.
+- When a student spoke an answer instead of typing it, the recording is shown under the answer with **Listen** and
+  what the automatic transcription (Google Gemini) heard. Each listen is recorded in the audit log too.
 - Consent is shown first on every registration. If a student hasn't agreed to share with their department or hall,
   the page says so.
 - Target: WCAG 2.2 AA. Keyboard-only use, visible focus, screen-reader landmarks and headings, focus moved to each

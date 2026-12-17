@@ -96,6 +96,7 @@ export const fn = {
   setRequestStatus: m<{ id: string; status: 'open' | 'in_progress' | 'resolved' }, SupportRequest>('admin:setRequestStatus'),
   logView: m<{ kind: 'registration' | 'request'; target: string }, null>('admin:logView'),
   openDocument: m<{ studentId: string; id: string }, string>('admin:openDocument'),
+  openVoiceNote: m<{ id: string }, string>('admin:openVoiceNote'),
 
   staffList: q<None, StaffAccount[]>('staff:list'),
   staffCreate: a<{ staff: NewStaff }, IssuedPassword>('staff:create'),
@@ -161,6 +162,8 @@ export const api = {
   logView: (kind: 'registration' | 'request', target: string) => call(() => convex.mutation(fn.logView, { kind, target })),
   /** A link to a file the student sent; opening it is logged. */
   openDocument: (studentId: string, id: string) => call(() => convex.mutation(fn.openDocument, { studentId, id })),
+  /** A link to play a recording the student spoke an answer with; each listen is logged. */
+  openVoiceNote: (id: string) => call(() => convex.mutation(fn.openVoiceNote, { id })),
 
   staff: {
     list: () => call(() => convex.query(fn.staffList, none)),
